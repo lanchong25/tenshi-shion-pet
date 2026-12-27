@@ -6,9 +6,9 @@
 
 ## 下载与启动
 
-**[下载 Windows 10 / 11 x64 免安装版](https://github.com/lanchong25/tenshi-shion-pet/releases/latest/download/Tenshi-Shion-Pet-Win64.zip)**
+**[下载天子与紫苑双人桌宠 · Windows 10 / 11 x64 免安装版](https://github.com/lanchong25/tenshi-shion-pet/releases/latest/download/Tenshi-and-Shion-Duo-Desktop-Pets-Win64.zip)**
 
-1. 点击上方链接下载 **Tenshi-Shion-Pet-Win64.zip**。选择这一项可以直接使用内置运行库。
+1. 点击上方链接下载 **Tenshi-and-Shion-Duo-Desktop-Pets-Win64.zip**。选择这一项可以直接使用内置运行库。
 2. 右键压缩包，选「全部解压」。保留整个文件夹，无需安装 Python。
 3. 双击 **双人桌宠.exe**（破碗与要石）唤醒两人。双击 **双人桌宠控制面板.exe**（黑猫玩偶与绯想之剑）调整设置或点播互动。
 
