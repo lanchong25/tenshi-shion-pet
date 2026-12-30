@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import duo_scene as scene
 import os
 import random
 import sys
@@ -236,6 +237,8 @@ class LinkedShionPet(_shion_mod.ShionPet):
             return
         if sender != "tenshi":
             return
+        if scene.receive(self, self._tenshi_peer(), kind, payload):
+            return
         if self._ride_event(kind, payload):
             return
         self.idle_since_interact = 0.0
@@ -253,14 +256,16 @@ class LinkedShionPet(_shion_mod.ShionPet):
             self._save_config()
             self._set_state("eat", 3.6)
             self._spawn_hearts(5)
-            self.say("呜哇好甜的大仙桃…！谢谢天子，太好吃啦！", duration=3.6)
-            if self.link:
-                QTimer.singleShot(
-                    2600,
-                    lambda: self.link and self.link.send_event(
-                        "say_reply", "tenshi", {"text": "唔姆唔姆，有天子真好！", "state": "happy"}
-                    ),
-                )
+            line = random.choice(("呜哇好甜的大仙桃…！谢谢天子，太好吃啦！",
+                                  "这么好的东西……真的可以给我吃吗？"))
+            self.say(line, duration=3.4)
+            self._peach_turn = turn = object()
+
+            def finish_peach():
+                if self._peach_turn is turn and self.state == "eat" and self.bubble_text == line:
+                    self.say("唔姆唔姆，有天子真好！", duration=2.6)
+
+            QTimer.singleShot(3300, finish_peach)
         elif kind == "give_coin":
             cursed = bool(payload.get("cursed", False))
             if cursed:
@@ -285,7 +290,7 @@ class LinkedShionPet(_shion_mod.ShionPet):
             self.do_headpat()
             self.say("呜…被天子摸头，感觉好运都传过来啦…", duration=3.3)
         elif kind == "cheer_together":
-            self.do_cheer("嗯！我们一起给主人加油！", duration=3.8)
+            self.do_cheer("加油啊……你要是也变穷了，我可就没地方蹭饭了。", duration=4.8)
         elif kind == "sleep_together":
             self._set_state("sleep", 0.0)
             self.say("抱着猫靠在天子旁边眯一会儿…", duration=3.2)
@@ -422,6 +427,7 @@ class LinkedShionPet(_shion_mod.ShionPet):
         if self.link is not None:
             self.link.poll(self._make_snapshot())
             peer = self._tenshi_peer()
+            scene.tick(self, peer)
             if peer is not None:
                 self.tenshi_comfort_cooldown = max(0.0, self.tenshi_comfort_cooldown - real_dt)
                 if (
@@ -433,6 +439,10 @@ class LinkedShionPet(_shion_mod.ShionPet):
                 ):
                     self.tenshi_comfort_cooldown = 25.0
                     self.interact_with_tenshi("headpat_peer")
+
+    def _render_onto(self, p):
+        super()._render_onto(p)
+        scene.paint(self, p)
 
     def mouseReleaseEvent(self, event) -> None:
         was_dragging = self.dragging

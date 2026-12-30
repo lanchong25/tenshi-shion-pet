@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime
 import json
 import math
+import duo_scene as scene
 import os
 import random
 import sys
@@ -915,6 +916,7 @@ class TenshiPet(FlightMixin, QWidget):
                 "greet_pair",
                 "share_peach",
                 "give_coin",
+                *scene.KINDS,
                 "tea_party",
                 "headpat_peer",
                 "cheer_together",
@@ -935,6 +937,9 @@ class TenshiPet(FlightMixin, QWidget):
         self.idle_since_interact = 0.0
         self.next_auto_shion_interact = random.uniform(28.0, 48.0)
 
+        if kind in scene.KINDS:
+            scene.request(self, peer, kind)
+            return
         if kind == "keystone_tease":
             self._request_ride(peer)
             return
@@ -979,10 +984,10 @@ class TenshiPet(FlightMixin, QWidget):
                 self.link.send_event("cheer_together", "shion", {})
             elif kind == "sleep_together":
                 self._set_state("sleep", 0.0)
-                self.say("靠着你打个盹…紫苑晚安~", duration=3.4)
+                self.say("这里晒太阳正好，旁边的位置就让给你吧。", duration=3.4)
                 self.link.send_event("sleep_together", "shion", {})
             elif kind == "comfort_cry":
-                self.do_sword("谁敢欺负我家紫苑！绯想之剑给你出头！", duration=3.4)
+                self.do_sword("喂，谁允许你欺负本小姐的搭档了？", duration=3.4)
                 QTimer.singleShot(550, lambda: self.link and self.link.send_event("comfort_cry", "shion", {}))
             elif kind == "walk_together":
                 avail = self._screen_avail()
@@ -1005,6 +1010,8 @@ class TenshiPet(FlightMixin, QWidget):
             return
         if sender != "shion":
             return
+        if scene.receive(self, self._shion_peer(), kind, payload):
+            return
         if self._ride_event(kind, payload):
             return
         self.idle_since_interact = 0.0
@@ -1014,7 +1021,7 @@ class TenshiPet(FlightMixin, QWidget):
 
         if kind == "greet_pair":
             self._set_state("wave", 2.8)
-            self.say("哎呀是紫苑！刚才我也在想你呢~", duration=3.0)
+            self.say("你来得正好！我刚想到一个有趣的主意。", duration=3.0)
             self._spawn_sparkles(5, (255, 195, 130))
         elif kind == "hello_arrival":
             self._set_state("happy", 3.0)
@@ -1033,7 +1040,7 @@ class TenshiPet(FlightMixin, QWidget):
                 self.say("哼哼！看吧，本小姐的天界好运灵得很！", duration=3.2)
         elif kind == "headpat_peer":
             self.do_headpat()
-            self.say("呜…被紫苑摸头感觉好安心呀…咳咳！", duration=3.2)
+            self.say("喂！天人的脑袋可不能随便摸……算了，就这一次。", duration=3.2)
         elif kind == "tea_party":
             dur = float(payload.get("duration", 8.0))
             self.do_tea("好呀~一起喝杯热茶慢慢聊！", duration=dur)
@@ -1127,6 +1134,7 @@ class TenshiPet(FlightMixin, QWidget):
                 "greet_pair",
                 "share_peach",
                 "give_coin",
+                *scene.KINDS,
                 "tea_party",
                 "headpat_peer",
                 "cheer_together",
@@ -1708,6 +1716,7 @@ class TenshiPet(FlightMixin, QWidget):
         if self.link is not None:
             self.link.poll(self._make_snapshot())
             shion = self._shion_peer()
+            scene.tick(self, shion)
             if shion is not None:
                 self._last_shion_seen = True
                 # Auto-comfort crying Shion!
@@ -2188,6 +2197,7 @@ class TenshiPet(FlightMixin, QWidget):
     def paintEvent(self, _event) -> None:
         painter = QPainter(self)
         self._render_onto(painter)
+        scene.paint(self, painter)
         painter.end()
 
     def _render_onto(self, p: QPainter) -> None:
@@ -2874,6 +2884,8 @@ class TenshiPet(FlightMixin, QWidget):
                 ("走过去打招呼", "greet_pair"),
                 ("投喂紫苑大仙桃", "share_peach"),
                 ("塞给紫苑硬币 (85%接住!)", "give_coin"),
+                ("强运与不幸", "luck_test"),
+                ("紫苑悄悄靠近", "sit_close"),
                 ("双人热茶茶会", "tea_party"),
                 ("摸摸紫苑的头", "headpat_peer"),
                 ("凭依华联合欢呼", "cheer_together"),
